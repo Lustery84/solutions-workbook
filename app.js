@@ -466,10 +466,17 @@ function renderDomAnnotations() {
 
     input.addEventListener('blur', () => {
       wrap.classList.remove('editing');
+      // Guard against accidental immediate blur right after creation
+      if (item._createdAt && Date.now() - item._createdAt < 250) {
+        requestAnimationFrame(() => input.focus());
+        return;
+      }
       const cleaned = input.textContent.trim();
       if (!cleaned) {
         state.pageData.texts = state.pageData.texts.filter((t) => t.id !== item.id);
         renderDomAnnotations();
+      } else {
+        delete item._createdAt;
       }
       pushHistory();
       scheduleSave(true);
@@ -579,6 +586,9 @@ els.pageSheet.addEventListener('pointerdown', (e) => {
   const pt = getNormalizedPoint(e);
 
   if (state.tool === 'text') {
+    e.preventDefault();
+    // If another empty text box is currently open, remove it cleanly first
+    state.pageData.texts = state.pageData.texts.filter((t) => (t.text || '').trim() !== '');
     const newItem = {
       id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       x: pt.x,
@@ -586,12 +596,14 @@ els.pageSheet.addEventListener('pointerdown', (e) => {
       text: '',
       color: state.color,
       fontSize: state.fontSize,
+      _createdAt: Date.now(),
     };
     state.pageData.texts.push(newItem);
     renderDomAnnotations();
     const domInput = els.annotationLayer.querySelector(`[data-id="${newItem.id}"] .text-ann-input`);
     if (domInput) {
       domInput.focus();
+      requestAnimationFrame(() => domInput.focus());
     }
     return;
   }

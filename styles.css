@@ -790,8 +790,9 @@ html, body {
 }
 
 .text-ann-input {
-  min-width: 28px;
-  padding: 2px 5px;
+  min-width: 64px;
+  min-height: 24px;
+  padding: 2px 6px;
   outline: none;
   white-space: pre-wrap;
   word-break: break-word;
@@ -799,17 +800,32 @@ html, body {
   font-weight: 600;
   line-height: 1.25;
   background: rgba(255, 255, 255, 0.55);
-  border: 1px dashed transparent;
+  border: 1.5px dashed transparent;
   border-radius: 4px;
   cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.text-ann.editing .text-ann-input:empty::before {
+  content: "Nhập đáp án...";
+  color: rgba(100, 116, 139, 0.58);
+  font-weight: 400;
+  font-size: 0.85em;
+  pointer-events: none;
 }
 
 .text-ann:hover .text-ann-input,
-.text-ann.editing .text-ann-input,
 .text-ann.selected .text-ann-input {
   background: rgba(255, 255, 255, 0.92);
   border-color: rgba(29, 78, 216, 0.45);
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.text-ann.editing .text-ann-input {
+  background: rgba(255, 255, 255, 0.97);
+  border: 1.5px solid #1D4ED8;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14), 0 4px 12px rgba(15, 23, 42, 0.1);
 }
 
 .text-ann-controls {
