@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solutions Pre-Intermediate 3rd Ed — Interactive Workbook</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Studio Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btnToggleSidebar" class="icon-btn" title="Mở/Đóng mục lục (M)">
+          <i class="ph ph-sidebar-simple"></i>
+        </button>
+        <div class="brand">
+          <span class="brand-badge">3RD</span>
+          <div class="brand-text">
+            <span class="brand-title">Solutions Workbook</span>
+            <span class="brand-sub">Pre-Intermediate</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Annotation Toolbar -->
+      <div class="toolbar" role="toolbar" aria-label="Công cụ làm bài">
+        <div class="tool-group">
+          <button class="tool-btn active" data-tool="text" title="Gõ chữ trực tiếp (T)">
+            <i class="ph ph-text-t"></i>
+            <span>Gõ chữ</span>
+          </button>
+          <button class="tool-btn" data-tool="pen" title="Bút vẽ / Khoanh tròn (P)">
+            <i class="ph ph-pen-nib"></i>
+            <span>Bút vẽ</span>
+          </button>
+          <button class="tool-btn" data-tool="highlighter" title="Bút dạ quang (H)">
+            <i class="ph ph-highlighter"></i>
+            <span>Highlight</span>
+          </button>
+          <button class="tool-btn" data-tool="check" title="Đánh dấu tích ✓ (C)">
+            <i class="ph ph-check-circle"></i>
+            <span>Dấu ✓</span>
+          </button>
+          <button class="tool-btn" data-tool="select" title="Chọn & di chuyển (V)">
+            <i class="ph ph-cursor"></i>
+            <span>Di chuyển</span>
+          </button>
+          <button class="tool-btn" data-tool="eraser" title="Tẩy nét vẽ / chữ (E)">
+            <i class="ph ph-eraser"></i>
+            <span>Tẩy</span>
+          </button>
+        </div>
+
+        <div class="toolbar-divider"></div>
+
+        <!-- Color Swatches -->
+        <div class="color-group" id="colorGroup" title="Màu mực">
+          <button class="color-dot active" data-color="#1D4ED8" style="--swatch:#1D4ED8" aria-label="Xanh mực"></button>
+          <button class="color-dot" data-color="#0F172A" style="--swatch:#0F172A" aria-label="Đen"></button>
+          <button class="color-dot" data-color="#B91C1C" style="--swatch:#B91C1C" aria-label="Đỏ"></button>
+          <button class="color-dot" data-color="#15803D" style="--swatch:#15803D" aria-label="Xanh lá"></button>
+        </div>
+
+        <!-- Size selector (Font size or Stroke width depending on tool) -->
+        <div class="size-control" title="Cỡ chữ / Độ dày nét">
+          <button id="btnSizeDown" class="mini-btn" aria-label="Giảm cỡ"><i class="ph ph-minus"></i></button>
+          <span id="sizeLabel" class="mono-label">16</span>
+          <button id="btnSizeUp" class="mini-btn" aria-label="Tăng cỡ"><i class="ph ph-plus"></i></button>
+        </div>
+
+        <div class="toolbar-divider"></div>
+
+        <!-- Undo / Redo / Clear Page -->
+        <div class="tool-group">
+          <button id="btnUndo" class="icon-btn" title="Hoàn tác (Ctrl+Z)" disabled>
+            <i class="ph ph-arrow-u-up-left"></i>
+          </button>
+          <button id="btnRedo" class="icon-btn" title="Làm lại (Ctrl+Y)" disabled>
+            <i class="ph ph-arrow-u-up-right"></i>
+          </button>
+          <button id="btnClearPage" class="icon-btn danger-hover" title="Xóa toàn bộ bài làm trang này">
+            <i class="ph ph-trash"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Status & Export Actions -->
+      <div class="topbar-right">
+        <div id="saveStatus" class="save-pill saved" title="Bài làm được tự động lưu ngay trên trình duyệt của bạn">
+          <i class="ph-fill ph-check-circle"></i>
+          <span id="saveStatusText">Đã tự động lưu</span>
+        </div>
+
+        <div class="dropdown-wrap">
+          <button id="btnDataMenu" class="secondary-btn" title="Sao lưu, khôi phục & xuất PDF">
+            <i class="ph ph-export"></i>
+            <span>Lưu / PDF</span>
+          </button>
+          <div id="dataMenu" class="dropdown-menu hidden">
+            <div class="dropdown-section-label">Xuất bài làm</div>
+            <button id="btnExportPagePdf" class="dropdown-item">
+              <i class="ph ph-file-pdf"></i>
+              <div>
+                <div class="item-title">Xuất PDF trang này</div>
+                <div class="item-sub">Kèm toàn bộ chữ và nét vẽ</div>
+              </div>
+            </button>
+            <button id="btnExportAllPdf" class="dropdown-item">
+              <i class="ph ph-files"></i>
+              <div>
+                <div class="item-title">Xuất PDF các trang đã làm</div>
+                <div class="item-sub" id="exportAllSub">Gộp tất cả trang có bài làm</div>
+              </div>
+            </button>
+            <div class="dropdown-divider"></div>
+            <div class="dropdown-section-label">Đồng bộ sang máy khác</div>
+            <button id="btnBackupJson" class="dropdown-item">
+              <i class="ph ph-download-simple"></i>
+              <div>
+                <div class="item-title">Tải file sao lưu (.json)</div>
+                <div class="item-sub">Lưu dự phòng toàn bộ bài đã làm</div>
+              </div>
+            </button>
+            <button id="btnRestoreJson" class="dropdown-item">
+              <i class="ph ph-upload-simple"></i>
+              <div>
+                <div class="item-title">Khôi phục từ file (.json)</div>
+                <div class="item-sub">Nạp lại bài làm từ bản sao lưu</div>
+              </div>
+            </button>
+            <input type="file" id="restoreFileInput" accept="application/json" hidden />
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Body -->
+    <div class="workspace-body">
+      <!-- Left Collapsible Sidebar -->
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+          <div class="progress-card">
+            <div class="progress-top">
+              <span class="progress-label">Tiến độ bài làm</span>
+              <span id="progressCount" class="mono-label">0 / 130</span>
+            </div>
+            <div class="progress-bar-track">
+              <div id="progressBarFill" class="progress-bar-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="sidebar-tabs">
+            <button class="tab-btn active" data-tab="units">Mục lục Unit</button>
+            <button class="tab-btn" data-tab="done">Đã làm (<span id="doneTabCount">0</span>)</button>
+          </div>
+        </div>
+
+        <div id="sidebarUnits" class="sidebar-list"></div>
+        <div id="sidebarDone" class="sidebar-list hidden"></div>
+
+        <div class="sidebar-footer">
+          <div class="jump-row">
+            <label for="jumpPageInput">Đi tới trang sách:</label>
+            <div class="jump-input-group">
+              <input id="jumpPageInput" type="number" min="1" max="129" placeholder="VD: 8" />
+              <button id="btnJumpPage" class="mini-primary-btn">Đi</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Canvas Viewport -->
+      <main id="viewport" class="viewport">
+        <div class="tool-hint-banner" id="toolHint">
+          <i class="ph ph-info"></i>
+          <span id="toolHintText">Click vào bất kỳ chỗ trống nào trên trang sách để gõ đáp án. Mọi thay đổi được tự động lưu.</span>
+          <button id="btnDismissHint" class="mini-btn" aria-label="Ẩn gợi ý"><i class="ph ph-x"></i></button>
+        </div>
+
+        <div id="pageStageWrap" class="page-stage-wrap">
+          <div id="pageSheet" class="page-sheet">
+            <div id="pageSkeleton" class="page-skeleton">
+              <div class="skeleton-shimmer"></div>
+            </div>
+            <img id="pageImage" class="page-image" alt="Trang sách Solutions Workbook" draggable="false" />
+            <canvas id="drawCanvas" class="draw-canvas"></canvas>
+            <div id="annotationLayer" class="annotation-layer"></div>
+          </div>
+        </div>
+
+        <!-- Bottom Floating Navigation & Zoom Dock -->
+        <div class="bottom-dock">
+          <div class="dock-group">
+            <button id="btnPrevPage" class="dock-btn" title="Trang trước (←)">
+              <i class="ph ph-caret-left"></i>
+            </button>
+            <div class="page-indicator">
+              <span id="bookPageLabel" class="page-main-label">Bìa sách</span>
+              <span id="pdfPageLabel" class="page-sub-label">1 / 130</span>
+            </div>
+            <button id="btnNextPage" class="dock-btn" title="Trang sau (→)">
+              <i class="ph ph-caret-right"></i>
+            </button>
+          </div>
+
+          <div class="dock-divider"></div>
+
+          <div class="dock-group">
+            <button id="btnZoomOut" class="dock-btn" title="Thu nhỏ (-)">
+              <i class="ph ph-magnifying-glass-minus"></i>
+            </button>
+            <button id="btnZoomFit" class="dock-zoom-label mono-label" title="Vừa chiều rộng">100%</button>
+            <button id="btnZoomIn" class="dock-btn" title="Phóng to (+)">
+              <i class="ph ph-magnifying-glass-plus"></i>
+            </button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Export Progress Modal -->
+  <div id="exportModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-title">Đang xuất file PDF...</div>
+      <div id="exportModalSub" class="modal-sub">Đang xử lý trang 1 / 1</div>
+      <div class="progress-bar-track" style="margin-top: 14px;">
+        <div id="exportProgressFill" class="progress-bar-fill" style="width: 0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
