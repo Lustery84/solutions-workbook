@@ -778,74 +778,75 @@ html, body {
   pointer-events: none;
 }
 
-/* Text Box Annotations */
+/* Text Box Annotations (Native Textarea — 100% IME & Laptop Safe) */
 .text-ann {
   position: absolute;
   pointer-events: auto;
-  min-width: 24px;
-  min-height: 22px;
-  transform: translate(0, -55%);
-  border-radius: 4px;
-  transition: box-shadow 0.12s ease, background 0.12s ease;
+  transform: translate(0, -52%);
+  border-radius: 5px;
+  z-index: 5;
+}
+
+.text-ann.editing {
+  z-index: 20;
 }
 
 .text-ann-input {
-  min-width: 64px;
-  min-height: 24px;
+  display: block;
+  min-width: 90px;
+  width: 110px;
   padding: 2px 6px;
+  margin: 0;
+  border: 1.5px solid transparent;
+  border-radius: 5px;
+  background: transparent;
   outline: none;
-  white-space: pre-wrap;
-  word-break: break-word;
+  resize: none;
+  overflow: hidden;
   font-family: 'DM Sans', sans-serif;
   font-weight: 600;
   line-height: 1.25;
-  background: rgba(255, 255, 255, 0.55);
-  border: 1.5px dashed transparent;
-  border-radius: 4px;
   cursor: text;
   user-select: text;
   -webkit-user-select: text;
+  transition: background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
 }
 
-.text-ann.editing .text-ann-input:empty::before {
-  content: "Nhập đáp án...";
-  color: rgba(100, 116, 139, 0.58);
+.text-ann-input::placeholder {
+  color: rgba(100, 116, 139, 0.62);
   font-weight: 400;
-  font-size: 0.85em;
-  pointer-events: none;
+  font-size: 13px;
 }
 
-.text-ann:hover .text-ann-input,
-.text-ann.selected .text-ann-input {
-  background: rgba(255, 255, 255, 0.92);
-  border-color: rgba(29, 78, 216, 0.45);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+.text-ann:hover .text-ann-input {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(29, 78, 216, 0.35);
 }
 
 .text-ann.editing .text-ann-input {
   background: rgba(255, 255, 255, 0.97);
-  border: 1.5px solid #1D4ED8;
-  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14), 0 4px 12px rgba(15, 23, 42, 0.1);
+  border-color: #1D4ED8;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15), 0 4px 12px rgba(15, 23, 42, 0.1);
 }
 
 .text-ann-controls {
   position: absolute;
-  top: -24px;
+  top: -28px;
   left: 0;
   display: none;
   align-items: center;
   gap: 2px;
   background: var(--text-primary);
   color: #FFFFFF;
-  border-radius: 5px;
-  padding: 2px 4px;
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.22);
-  z-index: 10;
+  border-radius: 6px;
+  padding: 3px 5px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22);
+  z-index: 25;
+  white-space: nowrap;
 }
 
 .text-ann:hover .text-ann-controls,
-.text-ann.editing .text-ann-controls,
-.text-ann.selected .text-ann-controls {
+.text-ann.editing .text-ann-controls {
   display: flex;
 }
 
@@ -853,18 +854,25 @@ html, body {
   border: none;
   background: transparent;
   color: #FFFFFF;
-  width: 20px;
-  height: 18px;
+  height: 20px;
+  min-width: 22px;
+  padding: 0 4px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 12px;
-  border-radius: 3px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 4px;
 }
 
 .ann-ctrl-btn:hover {
   background: rgba(255, 255, 255, 0.18);
+}
+
+.ann-ctrl-btn.danger:hover {
+  background: #DC2626;
 }
 
 .ann-ctrl-btn.drag-handle {
@@ -873,6 +881,63 @@ html, body {
 
 .ann-ctrl-btn.drag-handle:active {
   cursor: grabbing;
+}
+
+.help-modal-card {
+  width: 460px;
+  max-width: calc(100vw - 32px);
+}
+
+.help-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.help-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.help-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.help-step strong {
+  color: var(--text-primary);
+}
+
+.help-step code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  background: var(--bg-hover);
+  border: 1px solid var(--border-subtle);
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: var(--text-primary);
+}
+
+.help-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
 }
 
 /* Stamp Annotations */

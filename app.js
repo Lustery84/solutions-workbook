@@ -33,7 +33,7 @@ const UNITS = [
 ];
 
 const TOOL_HINTS = {
-  text: 'Click vào bất kỳ chỗ trống nào trên trang sách để gõ đáp án. Mọi thay đổi được tự động lưu.',
+  text: 'Click vào chỗ trống để gõ đáp án → Nhấn Enter để chốt dòng. Bài làm tự động lưu 100%.',
   pen: 'Giữ chuột và kéo để khoanh tròn đáp án, nối cột hoặc viết tay trực tiếp lên trang.',
   highlighter: 'Kéo chuột để tô sáng từ khóa hoặc đoạn văn đọc hiểu.',
   check: 'Click vào ô vuông hoặc đáp án đúng để đóng dấu tích ✓.',
@@ -110,6 +110,10 @@ const els = {
   btnBackupJson: document.getElementById('btnBackupJson'),
   btnRestoreJson: document.getElementById('btnRestoreJson'),
   restoreFileInput: document.getElementById('restoreFileInput'),
+
+  btnHelpModal: document.getElementById('btnHelpModal'),
+  helpModal: document.getElementById('helpModal'),
+  btnCloseHelp: document.getElementById('btnCloseHelp'),
 
   toast: document.getElementById('toast'),
   exportModal: document.getElementById('exportModal'),
@@ -411,6 +415,168 @@ function renderStrokes() {
   }
 }
 
+// Measure helper for auto-sizing native textarea cleanly
+const measureCanvas = document.createElement('canvas');
+const measureCtx = measureCanvas.getContext('2d');
+
+function autoSizeTextarea(textarea, fontPx) {
+  const val = textarea.value || textarea.placeholder || '';
+  const lines = val.split('\n');
+  measureCtx.font = `600 ${fontPx}px "DM Sans", sans-serif`;
+  let maxW = 70;
+  for (const line of lines) {
+    const w = measureCtx.measureText(line).width + 22;
+    if (w > maxW) maxW = w;
+  }
+  const sheetW = els.pageSheet.getBoundingClientRect().width || 820;
+  textarea.style.width = `${Math.min(sheetW * 0.72, Math.max(84, Math.ceil(maxW)))}px`;
+  textarea.style.height = 'auto';
+  textarea.style.height = `${Math.max(Math.ceil(fontPx * 1.45), textarea.scrollHeight)}px`;
+}
+
+function createTextElement(item, scaleFactor) {
+  const wrap = document.createElement('div');
+  wrap.className = 'text-ann';
+  wrap.dataset.id = item.id;
+  wrap.style.left = `${item.x * 100}%`;
+  wrap.style.top = `${item.y * 100}%`;
+
+  const controls = document.createElement('div');
+  controls.className = 'text-ann-controls';
+
+  const dragBtn = document.createElement('button');
+  dragBtn.type = 'button';
+  dragBtn.className = 'ann-ctrl-btn drag-handle';
+  dragBtn.title = 'Kéo để di chuyển';
+  dragBtn.innerHTML = '<i class="ph ph-dots-six-vertical"></i>';
+
+  const decBtn = document.createElement('button');
+  decBtn.type = 'button';
+  decBtn.className = 'ann-ctrl-btn';
+  decBtn.title = 'Giảm cỡ chữ ô này';
+  decBtn.textContent = 'A-';
+
+  const incBtn = document.createElement('button');
+  incBtn.type = 'button';
+  incBtn.className = 'ann-ctrl-btn';
+  incBtn.title = 'Tăng cỡ chữ ô này';
+  incBtn.textContent = 'A+';
+
+  const delBtn = document.createElement('button');
+  delBtn.type = 'button';
+  delBtn.className = 'ann-ctrl-btn danger';
+  delBtn.title = 'Xóa ô chữ';
+  delBtn.innerHTML = '<i class="ph ph-x"></i>';
+
+  controls.appendChild(dragBtn);
+  controls.appendChild(decBtn);
+  controls.appendChild(incBtn);
+  controls.appendChild(delBtn);
+
+  const textarea = document.createElement('textarea');
+  textarea.className = 'text-ann-input';
+  textarea.rows = 1;
+  textarea.spellcheck = false;
+  textarea.placeholder = 'Gõ rồi nhấn Enter...';
+  textarea.value = item.text || '';
+  textarea.style.color = item.color;
+  const fontPx = Math.max(11, item.fontSize * scaleFactor);
+  textarea.style.fontSize = `${fontPx}px`;
+
+  // Prevent mini-bar buttons from stealing focus & triggering premature blur
+  [decBtn, incBtn, delBtn].forEach((b) => {
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    });
+  });
+
+  decBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    item.fontSize = Math.max(11, item.fontSize - 1);
+    const curScale = (els.pageSheet.getBoundingClientRect().width || 820) / 820;
+    const nextPx = Math.max(11, item.fontSize * curScale);
+    textarea.style.fontSize = `${nextPx}px`;
+    autoSizeTextarea(textarea, nextPx);
+    scheduleSave(true);
+  });
+
+  incBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    item.fontSize = Math.min(28, item.fontSize + 1);
+    const curScale = (els.pageSheet.getBoundingClientRect().width || 820) / 820;
+    const nextPx = Math.max(11, item.fontSize * curScale);
+    textarea.style.fontSize = `${nextPx}px`;
+    autoSizeTextarea(textarea, nextPx);
+    scheduleSave(true);
+  });
+
+  delBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    state.pageData.texts = state.pageData.texts.filter((t) => t.id !== item.id);
+    wrap.remove();
+    pushHistory();
+    scheduleSave(true);
+  });
+
+  textarea.addEventListener('focus', () => {
+    wrap.classList.add('editing');
+    const curScale = (els.pageSheet.getBoundingClientRect().width || 820) / 820;
+    autoSizeTextarea(textarea, Math.max(11, item.fontSize * curScale));
+  });
+
+  textarea.addEventListener('input', () => {
+    item.text = textarea.value;
+    const curScale = (els.pageSheet.getBoundingClientRect().width || 820) / 820;
+    autoSizeTextarea(textarea, Math.max(11, item.fontSize * curScale));
+    scheduleSave(false);
+  });
+
+  textarea.addEventListener('blur', () => {
+    wrap.classList.remove('editing');
+    item.text = textarea.value;
+    if (textarea.value.trim() === '') {
+      state.pageData.texts = state.pageData.texts.filter((t) => t.id !== item.id);
+      wrap.remove();
+    }
+    pushHistory();
+    scheduleSave(true);
+  });
+
+  textarea.addEventListener('keydown', (e) => {
+    e.stopPropagation(); // Keep keyboard shortcuts from firing while typing
+    if (e.key === 'Escape') {
+      textarea.blur();
+    } else if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      textarea.blur();
+    }
+  });
+
+  wrap.addEventListener('pointerdown', (e) => {
+    if (state.tool === 'eraser') {
+      e.preventDefault();
+      e.stopPropagation();
+      state.pageData.texts = state.pageData.texts.filter((t) => t.id !== item.id);
+      wrap.remove();
+      pushHistory();
+      scheduleSave(true);
+      return;
+    }
+    if (state.tool === 'select' || e.target.closest('.drag-handle')) {
+      e.stopPropagation();
+      startDragAnnotation(e, item, wrap);
+    }
+  });
+
+  wrap.appendChild(controls);
+  wrap.appendChild(textarea);
+
+  // Initial sizing after DOM attach
+  requestAnimationFrame(() => autoSizeTextarea(textarea, fontPx));
+  return wrap;
+}
+
 function renderDomAnnotations() {
   els.annotationLayer.innerHTML = '';
   const sheetW = els.pageSheet.getBoundingClientRect().width || 820;
@@ -418,96 +584,7 @@ function renderDomAnnotations() {
 
   // Render text boxes
   state.pageData.texts.forEach((item) => {
-    const wrap = document.createElement('div');
-    wrap.className = 'text-ann';
-    wrap.dataset.id = item.id;
-    wrap.style.left = `${item.x * 100}%`;
-    wrap.style.top = `${item.y * 100}%`;
-
-    const controls = document.createElement('div');
-    controls.className = 'text-ann-controls';
-
-    const dragBtn = document.createElement('button');
-    dragBtn.className = 'ann-ctrl-btn drag-handle';
-    dragBtn.title = 'Kéo để di chuyển';
-    dragBtn.innerHTML = '<i class="ph ph-dots-six-vertical"></i>';
-
-    const delBtn = document.createElement('button');
-    delBtn.className = 'ann-ctrl-btn';
-    delBtn.title = 'Xóa ô chữ';
-    delBtn.innerHTML = '<i class="ph ph-x"></i>';
-    delBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      state.pageData.texts = state.pageData.texts.filter((t) => t.id !== item.id);
-      pushHistory();
-      renderDomAnnotations();
-      scheduleSave(true);
-    });
-
-    controls.appendChild(dragBtn);
-    controls.appendChild(delBtn);
-
-    const input = document.createElement('div');
-    input.className = 'text-ann-input';
-    input.contentEditable = 'true';
-    input.spellcheck = false;
-    input.textContent = item.text;
-    input.style.color = item.color;
-    input.style.fontSize = `${Math.max(10, item.fontSize * scaleFactor)}px`;
-
-    input.addEventListener('focus', () => {
-      wrap.classList.add('editing');
-    });
-
-    input.addEventListener('input', () => {
-      item.text = input.textContent;
-      scheduleSave(false);
-    });
-
-    input.addEventListener('blur', () => {
-      wrap.classList.remove('editing');
-      // Guard against accidental immediate blur right after creation
-      if (item._createdAt && Date.now() - item._createdAt < 250) {
-        requestAnimationFrame(() => input.focus());
-        return;
-      }
-      const cleaned = input.textContent.trim();
-      if (!cleaned) {
-        state.pageData.texts = state.pageData.texts.filter((t) => t.id !== item.id);
-        renderDomAnnotations();
-      } else {
-        delete item._createdAt;
-      }
-      pushHistory();
-      scheduleSave(true);
-    });
-
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        input.blur();
-      }
-      e.stopPropagation(); // Prevent page arrow shortcuts while typing
-    });
-
-    // Click to erase if eraser tool is active
-    wrap.addEventListener('pointerdown', (e) => {
-      if (state.tool === 'eraser') {
-        e.stopPropagation();
-        state.pageData.texts = state.pageData.texts.filter((t) => t.id !== item.id);
-        pushHistory();
-        renderDomAnnotations();
-        scheduleSave(true);
-        return;
-      }
-      if (state.tool === 'select' || e.target.closest('.drag-handle')) {
-        e.stopPropagation();
-        startDragAnnotation(e, item, wrap);
-      }
-    });
-
-    wrap.appendChild(controls);
-    wrap.appendChild(input);
-    els.annotationLayer.appendChild(wrap);
+    els.annotationLayer.appendChild(createTextElement(item, scaleFactor));
   });
 
   // Render checkmark stamps
@@ -587,8 +664,10 @@ els.pageSheet.addEventListener('pointerdown', (e) => {
 
   if (state.tool === 'text') {
     e.preventDefault();
-    // If another empty text box is currently open, remove it cleanly first
-    state.pageData.texts = state.pageData.texts.filter((t) => (t.text || '').trim() !== '');
+    // Commit any currently focused textarea cleanly first
+    if (document.activeElement && document.activeElement.classList.contains('text-ann-input')) {
+      document.activeElement.blur();
+    }
     const newItem = {
       id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       x: pt.x,
@@ -596,14 +675,14 @@ els.pageSheet.addEventListener('pointerdown', (e) => {
       text: '',
       color: state.color,
       fontSize: state.fontSize,
-      _createdAt: Date.now(),
     };
     state.pageData.texts.push(newItem);
-    renderDomAnnotations();
-    const domInput = els.annotationLayer.querySelector(`[data-id="${newItem.id}"] .text-ann-input`);
+    const scaleFactor = (els.pageSheet.getBoundingClientRect().width || 820) / 820;
+    const newWrap = createTextElement(newItem, scaleFactor);
+    els.annotationLayer.appendChild(newWrap);
+    const domInput = newWrap.querySelector('.text-ann-input');
     if (domInput) {
       domInput.focus();
-      requestAnimationFrame(() => domInput.focus());
     }
     return;
   }
@@ -1059,7 +1138,7 @@ els.btnExportAllPdf.addEventListener('click', () => {
 // Keyboard Shortcuts & Toast
 // ============================================================
 document.addEventListener('keydown', (e) => {
-  if (e.target.isContentEditable || e.target.tagName === 'INPUT') return;
+  if (e.target.isContentEditable || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
 
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
     e.preventDefault();
@@ -1082,8 +1161,37 @@ document.addEventListener('keydown', (e) => {
     case 'v': setTool('select'); break;
     case 'e': setTool('eraser'); break;
     case 'm': els.btnToggleSidebar.click(); break;
+    case '?': els.helpModal.classList.toggle('hidden'); break;
+    case 'escape': els.helpModal.classList.add('hidden'); break;
     case '+': case '=': els.btnZoomIn.click(); break;
     case '-': els.btnZoomOut.click(); break;
+  }
+});
+
+// Ctrl + Mouse Wheel / Trackpad Pinch Zoom
+els.viewport.addEventListener('wheel', (e) => {
+  if (!e.ctrlKey && !e.metaKey) return;
+  e.preventDefault();
+  if (e.deltaY < 0) {
+    state.zoom = Math.min(2.0, +(state.zoom + 0.1).toFixed(2));
+  } else {
+    state.zoom = Math.max(0.6, +(state.zoom - 0.1).toFixed(2));
+  }
+  applyZoom();
+}, { passive: false });
+
+// Help Modal Controls
+els.btnHelpModal.addEventListener('click', () => els.helpModal.classList.remove('hidden'));
+els.btnCloseHelp.addEventListener('click', () => els.helpModal.classList.add('hidden'));
+els.helpModal.addEventListener('click', (e) => {
+  if (e.target === els.helpModal) els.helpModal.classList.add('hidden');
+});
+
+// Flush save on page close
+window.addEventListener('beforeunload', () => {
+  if (state.saveTimer) {
+    clearTimeout(state.saveTimer);
+    dbSavePage(state.currentPage, state.pageData);
   }
 });
 

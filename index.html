@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-  <link rel="stylesheet" href="styles.css?v=2" />
+  <link rel="stylesheet" href="styles.css?v=3" />
 </head>
 <body>
   <div class="app-shell">
@@ -96,6 +96,10 @@
           <i class="ph-fill ph-check-circle"></i>
           <span id="saveStatusText">Đã tự động lưu</span>
         </div>
+
+        <button id="btnHelpModal" class="icon-btn" title="Hướng dẫn & Phím tắt trên Laptop (?)">
+          <i class="ph ph-question"></i>
+        </button>
 
         <div class="dropdown-wrap">
           <button id="btnDataMenu" class="secondary-btn" title="Sao lưu, khôi phục & xuất PDF">
@@ -239,6 +243,38 @@
     </div>
   </div>
 
-  <script src="app.js?v=2"></script>
+  <!-- Help & Shortcuts Modal -->
+  <div id="helpModal" class="modal-backdrop hidden">
+    <div class="modal-card help-modal-card">
+      <div class="help-modal-header">
+        <div class="modal-title">Hướng dẫn làm bài nhanh trên Laptop</div>
+        <button id="btnCloseHelp" class="mini-btn" aria-label="Đóng"><i class="ph ph-x"></i></button>
+      </div>
+      <div class="help-steps">
+        <div class="help-step">
+          <span class="help-num">1</span>
+          <div><strong>Gõ đáp án (Mặc định):</strong> Click thẳng vào chỗ trống trên trang sách → Gõ chữ → Bấm <code>Enter</code> để chốt dòng (giữ <code>Shift+Enter</code> nếu muốn xuống dòng).</div>
+        </div>
+        <div class="help-step">
+          <span class="help-num">2</span>
+          <div><strong>Sửa hoặc di chuyển chữ:</strong> Click lại vào chữ đã gõ để sửa. Rê chuột vào chữ sẽ hiện thanh nhỏ để <strong>kéo di chuyển</strong>, <strong>tăng/giảm cỡ chữ</strong> hoặc <strong>xóa</strong>.</div>
+        </div>
+        <div class="help-step">
+          <span class="help-num">3</span>
+          <div><strong>Khoanh tròn / Highlight / Dấu ✓:</strong> Bấm phím <code>P</code> (bút vẽ), <code>H</code> (highlight), <code>C</code> (dấu tích ✓), <code>T</code> (quay lại gõ chữ).</div>
+        </div>
+        <div class="help-step">
+          <span class="help-num">4</span>
+          <div><strong>Điều khiển nhanh:</strong> Phím <code>←</code> / <code>→</code> chuyển trang · <code>Ctrl + Z</code> hoàn tác · <code>Ctrl + Cuộn chuột</code> phóng to/thu nhỏ.</div>
+        </div>
+        <div class="help-step">
+          <span class="help-num">5</span>
+          <div><strong>Tự động lưu 100%:</strong> Mọi chữ bạn gõ đều tự lưu ngay lập tức. Khi cần nộp bài, bấm <strong>Lưu / PDF</strong> ở góc trên bên phải.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v=3"></script>
 </body>
 </html>
