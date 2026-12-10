@@ -877,6 +877,9 @@ html, body {
 
 .ann-ctrl-btn.drag-handle {
   cursor: grab;
+  gap: 3px;
+  padding: 0 6px;
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .ann-ctrl-btn.drag-handle:active {

@@ -447,8 +447,8 @@ function createTextElement(item, scaleFactor) {
   const dragBtn = document.createElement('button');
   dragBtn.type = 'button';
   dragBtn.className = 'ann-ctrl-btn drag-handle';
-  dragBtn.title = 'Kéo để di chuyển';
-  dragBtn.innerHTML = '<i class="ph ph-dots-six-vertical"></i>';
+  dragBtn.title = 'Giữ và kéo để đổi vị trí (hoặc bấm Alt + phím mũi tên khi đang gõ)';
+  dragBtn.innerHTML = '<i class="ph ph-arrows-out-cardinal"></i><span>Kéo</span>';
 
   const decBtn = document.createElement('button');
   decBtn.type = 'button';
@@ -545,6 +545,19 @@ function createTextElement(item, scaleFactor) {
 
   textarea.addEventListener('keydown', (e) => {
     e.stopPropagation(); // Keep keyboard shortcuts from firing while typing
+    if (e.altKey && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+      e.preventDefault();
+      const stepX = 0.0025;
+      const stepY = 0.0018;
+      if (e.key === 'ArrowLeft') item.x = Math.max(0.01, item.x - stepX);
+      if (e.key === 'ArrowRight') item.x = Math.min(0.98, item.x + stepX);
+      if (e.key === 'ArrowUp') item.y = Math.max(0.01, item.y - stepY);
+      if (e.key === 'ArrowDown') item.y = Math.min(0.98, item.y + stepY);
+      wrap.style.left = `${item.x * 100}%`;
+      wrap.style.top = `${item.y * 100}%`;
+      scheduleSave(false);
+      return;
+    }
     if (e.key === 'Escape') {
       textarea.blur();
     } else if (e.key === 'Enter' && !e.shiftKey) {
