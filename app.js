@@ -33,7 +33,7 @@ const UNITS = [
 ];
 
 const TOOL_HINTS = {
-  text: 'Click vào chỗ trống để gõ đáp án → Nhấn Enter để chốt dòng. Bài làm tự động lưu 100%.',
+  text: 'Click chỗ trống để gõ → Enter để chốt. Giữ nút "Kéo" hoặc Alt + mũi tên (↑↓←→) để căn khớp dòng kẻ.',
   pen: 'Giữ chuột và kéo để khoanh tròn đáp án, nối cột hoặc viết tay trực tiếp lên trang.',
   highlighter: 'Kéo chuột để tô sáng từ khóa hoặc đoạn văn đọc hiểu.',
   check: 'Click vào ô vuông hoặc đáp án đúng để đóng dấu tích ✓.',
